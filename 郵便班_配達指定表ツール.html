@@ -1,0 +1,1371 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174d7c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="配達指定表">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <title>郵便班 配達指定表ツール</title>
+  <style>
+    :root {
+      --ink: #1f2933;
+      --muted: #66788a;
+      --line: #d6dee8;
+      --soft: #f4f7fa;
+      --blue: #1f6fb2;
+      --green: #247a5a;
+      --red: #b42318;
+      --amber: #9a6700;
+      --white: #fff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Yu Gothic", "Meiryo", system-ui, sans-serif;
+      color: var(--ink);
+      background: #eef3f7;
+    }
+    header {
+      background: linear-gradient(90deg, #174d7c, #2c7a7b);
+      color: #fff;
+      padding: 18px 22px;
+    }
+    h1 { margin: 0; font-size: 22px; letter-spacing: 0; }
+    main { padding: 18px; max-width: 1560px; margin: 0 auto; }
+    section {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    h2 {
+      margin: 0;
+      padding: 12px 14px;
+      font-size: 16px;
+      background: #e5f0f8;
+      color: #174d7c;
+      border-bottom: 1px solid var(--line);
+    }
+    .bar, .panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: end;
+      padding: 14px;
+      background: #fff;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(430px, 0.95fr) minmax(680px, 1.45fr);
+      gap: 14px;
+      align-items: start;
+    }
+    label {
+      display: grid;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    input, select, button {
+      font: inherit;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 10px;
+      background: #fff;
+    }
+    input[type="date"] { min-width: 150px; }
+    input[type="number"] { width: 90px; }
+    button {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: #fff;
+      cursor: pointer;
+      min-height: 38px;
+    }
+    button.secondary { background: #fff; color: var(--blue); }
+    .table-wrap { overflow: auto; max-height: 68vh; }
+    table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 100%; }
+    th, td {
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 7px 8px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f8fafc;
+      color: #334e68;
+      font-weight: 700;
+    }
+    td:first-child, th:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: #fff;
+    }
+    th:first-child { z-index: 3; background: #f8fafc; }
+    .name-cell { min-width: 128px; }
+    .input-cell select { min-width: 74px; padding: 5px; font-size: 12px; }
+    .auto-mark {
+      display: block;
+      margin-top: 4px;
+      color: #174d7c;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .day-mode select { min-width: 72px; padding: 5px; font-size: 12px; }
+    .person { font-weight: 700; }
+    .small { color: var(--muted); font-size: 12px; }
+    .ok { color: var(--green); font-weight: 700; }
+    .issue { color: var(--red); font-weight: 700; }
+    .dual, .warn { color: var(--amber); font-weight: 700; }
+    .weekend { background: #fff8e6; }
+    .holiday { background: #f4f0ff; }
+    .off { background: #edf6ff; }
+    .abolish { background: #fff3cd; }
+    .support { background: #ecfdf3; }
+    .work-cell {
+      background: #fff;
+      font-weight: 700;
+      color: #174d7c;
+      text-align: center;
+    }
+    .long-streak-cell {
+      background: #fff3cd;
+      color: #9a6700;
+      border: 2px solid #d97706;
+    }
+    .rest-cell {
+      background: #edf6ff;
+      color: #174d7c;
+      font-weight: 700;
+      text-align: center;
+    }
+    .abolish-cell {
+      background: #fff3cd;
+      color: #9a6700;
+      font-weight: 700;
+      text-align: center;
+    }
+    .empty-cell {
+      background: #f8fafc;
+      color: var(--muted);
+      text-align: center;
+    }
+    .suggest-cell {
+      background: #f8fafc;
+      color: #66788a;
+      font-weight: 700;
+      text-align: center;
+    }
+    .candidate-cell {
+      background: #fff3cd;
+      color: #9a6700;
+      font-weight: 700;
+      text-align: center;
+    }
+    .schedule-person {
+      min-width: 126px;
+    }
+    .pills { display: flex; gap: 5px; flex-wrap: wrap; }
+    .pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #edf2f7;
+      font-size: 12px;
+    }
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfdff;
+    }
+    .metric {
+      min-width: 116px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .metric b { display: block; font-size: 20px; }
+    .save-status {
+      padding: 0 14px 12px;
+      color: var(--muted);
+      font-size: 12px;
+      background: #fbfdff;
+    }
+    .plan-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 14px 0;
+      background: #fbfdff;
+    }
+    .plan-tab {
+      min-height: 34px;
+      padding: 6px 12px;
+      border-color: var(--line);
+      background: #fff;
+      color: var(--ink);
+    }
+    .plan-tab.active {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: #fff;
+    }
+    .note {
+      padding: 10px 14px;
+      color: var(--muted);
+      font-size: 13px;
+      border-top: 1px solid var(--line);
+      background: #fbfdff;
+    }
+    .staff-table input[type="text"] { min-width: 90px; }
+    .staff-table .area-checks {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .staff-table .area-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: var(--ink);
+      font-size: 12px;
+    }
+    .staff-table button {
+      min-height: 30px;
+      padding: 5px 8px;
+    }
+    @media (max-width: 980px) {
+      main { padding: 10px; }
+      .grid { grid-template-columns: 1fr; }
+      .table-wrap { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>郵便班 配達指定表ツール</h1>
+  </header>
+  <main>
+    <section>
+      <div class="bar">
+        <label>開始日
+          <input id="startDate" type="date">
+        </label>
+        <label>終了日
+          <input id="endDate" type="date">
+        </label>
+        <button id="build">指定表を作成</button>
+        <button class="secondary" id="autoOff">週休・非番を自動補完</button>
+        <button class="secondary" id="clearAuto">補完をクリア</button>
+        <button class="secondary" id="clear">入力を消す</button>
+        <button class="secondary" id="csv">CSV出力</button>
+        <button class="secondary" id="backup">バックアップ保存</button>
+        <button class="secondary" id="restore">バックアップ読込</button>
+        <input id="restoreFile" type="file" accept="application/json,.json" hidden>
+        <label>自動補完
+          <select id="autoMode"><option value="on">使う</option><option value="off">使わない</option></select>
+        </label>
+        <span class="small">手入力は固定し、指定表を作ったあと空いた日に週休・非番を自動補完します。廃休は出勤候補に残し、警告に出します。</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>配達員設定</h2>
+      <div class="table-wrap">
+        <table id="staffTable" class="staff-table"></table>
+      </div>
+      <div class="panel">
+        <button id="addStaff" class="secondary">配達員を追加</button>
+        <span class="small">名前、通区、中勤可否を変更できます。削除した配達員は勤務入力と指定表から外れます。</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>応援者設定</h2>
+      <div class="panel">
+        <label>応援者1 名前<input class="helper-name" data-helper="0"></label>
+        <label>通区<select class="helper-area" data-helper="0"></select></label>
+        <label>上限回数<input class="helper-limit" data-helper="0" type="number" min="0" value="3"></label>
+        <label>中勤<select class="helper-middle" data-helper="0"><option value="no">不可</option><option value="yes">可</option></select></label>
+        <label>応援者2 名前<input class="helper-name" data-helper="1"></label>
+        <label>通区<select class="helper-area" data-helper="1"></select></label>
+        <label>上限回数<input class="helper-limit" data-helper="1" type="number" min="0" value="0"></label>
+        <label>中勤<select class="helper-middle" data-helper="1"><option value="no">不可</option><option value="yes">可</option></select></label>
+      </div>
+      <div class="note">応援者は勤務入力で「応援可」を入れた日だけ候補に入ります。1区通区なら通区を1つ選んでください。</div>
+    </section>
+
+    <section>
+      <h2>日別区分</h2>
+      <div class="table-wrap">
+        <table id="dayTable"></table>
+      </div>
+      <div class="note">祝日は「祝2」または「祝3」を選びます。祝2は日曜型の2人出勤、祝3は土曜型の3人出勤で組みます。</div>
+    </section>
+
+    <div class="grid">
+      <section>
+        <h2>勤務入力</h2>
+        <div class="table-wrap">
+          <table id="dutyTable"></table>
+        </div>
+      </section>
+
+      <section>
+        <h2>指定表</h2>
+        <div class="plan-tabs" id="planTabs"></div>
+        <div class="summary" id="summary"></div>
+        <div class="save-status" id="saveStatus">端末内に自動保存します</div>
+        <div class="table-wrap">
+          <table id="scheduleTable"></table>
+        </div>
+      </section>
+    </div>
+
+    <section>
+      <h2>要調整・警告一覧</h2>
+      <div class="table-wrap">
+        <table id="issueTable"></table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const defaultStaff = [
+      { name: "配達員A", areas: ["53", "55"], middle: false, base: true },
+      { name: "配達員B", areas: ["51"], middle: false, base: true },
+      { name: "配達員C", areas: ["50", "51", "54", "55"], middle: true, base: true },
+      { name: "配達員D", areas: ["50", "51"], middle: true, base: true },
+      { name: "配達員E", areas: ["50", "53", "54", "55"], middle: true, base: true },
+      { name: "配達員F", areas: ["50", "51", "53", "54", "55"], middle: true, base: true },
+      { name: "配達員G", areas: ["53", "54"], middle: true, base: true },
+    ];
+    const areas = ["50", "51", "53", "54", "55"];
+    const weekdayOrder = ["51", "53", "54", "55", "50"];
+    const dayNames = ["日", "月", "火", "水", "木", "金", "土"];
+    const dutyOptions = [
+      ["", "出勤候補"],
+      ["計年", "計年"],
+      ["週休", "週休"],
+      ["非番", "非番"],
+      ["廃休", "廃休"],
+      ["応援可", "応援可"],
+    ];
+    const planModes = [
+      { id: "middleFirst", label: "案1 中勤優先" },
+      { id: "dualFirst", label: "案2 兼務優先" },
+    ];
+    const state = { staff: defaultStaff.map((p) => ({ ...p, areas: [...p.areas] })), duty: {}, autoDuty: {}, autoDutyOrigin: {}, dayMode: {}, schedule: [], issues: [], recommendations: {}, longStreaks: {}, weekOverWork: {}, activePlan: "middleFirst" };
+
+    const startDateEl = document.getElementById("startDate");
+    const endDateEl = document.getElementById("endDate");
+    const staffTable = document.getElementById("staffTable");
+    const dayTable = document.getElementById("dayTable");
+    const dutyTable = document.getElementById("dutyTable");
+    const scheduleTable = document.getElementById("scheduleTable");
+    const issueTable = document.getElementById("issueTable");
+    const summary = document.getElementById("summary");
+    const autoModeEl = document.getElementById("autoMode");
+    const planTabs = document.getElementById("planTabs");
+    const saveStatus = document.getElementById("saveStatus");
+    const restoreFileEl = document.getElementById("restoreFile");
+    const storageKey = "postal_shift_tool_v1";
+    let isRestoring = false;
+
+    const today = new Date();
+    startDateEl.value = toISO(new Date(today.getFullYear(), today.getMonth(), 1));
+    endDateEl.value = toISO(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+
+    document.querySelectorAll(".helper-area").forEach((select) => {
+      select.innerHTML = areas.map((a) => `<option value="${a}">${a}</option>`).join("");
+    });
+
+    function toISO(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    }
+
+    function parseISO(value) {
+      const [y, m, d] = value.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(date, n) {
+      const out = new Date(date);
+      out.setDate(out.getDate() + n);
+      return out;
+    }
+
+    function dateRange() {
+      const start = parseISO(startDateEl.value);
+      const end = parseISO(endDateEl.value);
+      const days = [];
+      for (let d = start; d <= end; d = addDays(d, 1)) days.push(toISO(d));
+      return days.slice(0, 62);
+    }
+
+    function dutyKey(date, name) {
+      return `${date}|${name}`;
+    }
+
+    function getHelpers() {
+      return [...document.querySelectorAll(".helper-name")].map((input) => {
+        const i = input.dataset.helper;
+        const name = input.value.trim();
+        const area = document.querySelector(`.helper-area[data-helper="${i}"]`).value;
+        const limit = Number(document.querySelector(`.helper-limit[data-helper="${i}"]`).value || 0);
+        const middle = document.querySelector(`.helper-middle[data-helper="${i}"]`).value === "yes";
+        return { name, areas: [area], middle, base: false, limit };
+      }).filter((p) => p.name && p.limit > 0);
+    }
+
+    function helperSettings() {
+      return [...document.querySelectorAll(".helper-name")].map((input) => {
+        const i = input.dataset.helper;
+        return {
+          name: input.value,
+          area: document.querySelector(`.helper-area[data-helper="${i}"]`).value,
+          limit: document.querySelector(`.helper-limit[data-helper="${i}"]`).value,
+          middle: document.querySelector(`.helper-middle[data-helper="${i}"]`).value,
+        };
+      });
+    }
+
+    function applyHelperSettings(helpers = []) {
+      helpers.forEach((helper, i) => {
+        const name = document.querySelector(`.helper-name[data-helper="${i}"]`);
+        const area = document.querySelector(`.helper-area[data-helper="${i}"]`);
+        const limit = document.querySelector(`.helper-limit[data-helper="${i}"]`);
+        const middle = document.querySelector(`.helper-middle[data-helper="${i}"]`);
+        if (name) name.value = helper.name || "";
+        if (area && helper.area) area.value = helper.area;
+        if (limit) limit.value = helper.limit || "0";
+        if (middle) middle.value = helper.middle || "no";
+      });
+    }
+
+    function snapshotData() {
+      return {
+        version: 1,
+        savedAt: new Date().toISOString(),
+        startDate: startDateEl.value,
+        endDate: endDateEl.value,
+        autoMode: autoModeEl.value,
+        activePlan: state.activePlan,
+        staff: state.staff,
+        duty: state.duty,
+        dayMode: state.dayMode,
+        helpers: helperSettings(),
+      };
+    }
+
+    function applySnapshot(data) {
+      if (!data || typeof data !== "object") return;
+      isRestoring = true;
+      if (data.startDate) startDateEl.value = data.startDate;
+      if (data.endDate) endDateEl.value = data.endDate;
+      if (data.autoMode) autoModeEl.value = data.autoMode;
+      if (data.activePlan) state.activePlan = data.activePlan;
+      if (Array.isArray(data.staff)) state.staff = data.staff.map((p) => ({ ...p, areas: [...(p.areas || [])], base: true }));
+      state.duty = data.duty || {};
+      state.dayMode = data.dayMode || {};
+      state.autoDuty = {};
+      state.autoDutyOrigin = {};
+      applyHelperSettings(data.helpers || []);
+      isRestoring = false;
+    }
+
+    function updateSaveStatus(text) {
+      if (!saveStatus) return;
+      saveStatus.textContent = text;
+    }
+
+    function saveLocal() {
+      if (isRestoring) return;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(snapshotData()));
+        const now = new Date();
+        updateSaveStatus(`端末内に自動保存済み ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);
+      } catch (error) {
+        updateSaveStatus("自動保存できませんでした。バックアップ保存を使ってください。");
+      }
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return false;
+        applySnapshot(JSON.parse(raw));
+        updateSaveStatus("端末内の保存データを読み込みました");
+        return true;
+      } catch (error) {
+        updateSaveStatus("保存データを読み込めませんでした");
+        return false;
+      }
+    }
+
+    function exportBackup() {
+      const data = snapshotData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `郵便班_指定表バックアップ_${startDateEl.value}_${endDateEl.value}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      updateSaveStatus("バックアップを書き出しました");
+    }
+
+    function importBackup(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          applySnapshot(JSON.parse(String(reader.result || "{}")));
+          rerenderAll();
+          saveLocal();
+          updateSaveStatus("バックアップを読み込みました");
+        } catch (error) {
+          updateSaveStatus("バックアップを読み込めませんでした");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function people() {
+      return [...state.staff, ...getHelpers()];
+    }
+
+    function isHelper(person) {
+      return !person.base;
+    }
+
+    function prefersWeekendRest(person) {
+      return person.base && person.areas.length === 1;
+    }
+
+    function dutyOf(date, name) {
+      return state.duty[dutyKey(date, name)] || "";
+    }
+
+    function effectiveDutyOf(date, name) {
+      return dutyOf(date, name) || state.autoDuty[dutyKey(date, name)] || "";
+    }
+
+    function modeOf(date) {
+      const saved = state.dayMode[date];
+      if (saved) return saved;
+      const dow = parseISO(date).getDay();
+      return dow === 0 ? "日曜" : dow === 6 ? "土曜" : "平日";
+    }
+
+    function available(date, load) {
+      return people().filter((p) => {
+        const duty = dutyOf(date, p.name);
+        if (isHelper(p)) return duty === "応援可" && (load[p.name] || 0) < p.limit;
+        return !["計年", "週休", "非番"].includes(duty);
+      });
+    }
+
+    function choose(candidates, load, used, stats = {}, role = "work") {
+      return [...candidates].filter((p) => !used.has(p.name)).sort((a, b) =>
+        (((weeklyWorkCount(stats, a.name) >= 5) ? 1 : 0) - ((weeklyWorkCount(stats, b.name) >= 5) ? 1 : 0)) ||
+        weeklyWorkCount(stats, a.name) - weeklyWorkCount(stats, b.name) ||
+        (((stats.streak?.[a.name] || 0) >= 5 ? 1 : 0) - ((stats.streak?.[b.name] || 0) >= 5 ? 1 : 0)) ||
+        (role === "work" && modeOf(stats.currentDate) === "平日" ? ((prefersWeekendRest(b) ? 1 : 0) - (prefersWeekendRest(a) ? 1 : 0)) : 0) ||
+        (load[a.name] || 0) - (load[b.name] || 0) ||
+        (role === "middle" ? ((stats.middle[a.name] || 0) - (stats.middle[b.name] || 0)) : 0) ||
+        ((stats.area?.[a.name] || 0) - (stats.area?.[b.name] || 0)) ||
+        a.areas.length - b.areas.length ||
+        a.name.localeCompare(b.name, "ja")
+      )[0];
+    }
+
+    function weeklyWorkKey(date, name) {
+      return `${weekStart(date)}|${name}`;
+    }
+
+    function weeklyWorkCount(stats, name) {
+      if (!stats.currentDate) return 0;
+      return stats.weekWork?.[weeklyWorkKey(stats.currentDate, name)] || 0;
+    }
+
+    function addWeeklyWork(stats, date, name) {
+      const key = weeklyWorkKey(date, name);
+      stats.weekWork[key] = (stats.weekWork[key] || 0) + 1;
+    }
+
+    function can(person, group) {
+      return group.every((area) => person.areas.includes(area));
+    }
+
+    function subsets(items, size) {
+      const out = [];
+      const rec = (start, acc) => {
+        if (acc.length === size) return out.push([...acc]);
+        for (let i = start; i < items.length; i++) rec(i + 1, [...acc, items[i]]);
+      };
+      rec(0, []);
+      return out;
+    }
+
+    function partitions(sizes) {
+      const out = [];
+      const rec = (remaining, sizeIndex, groups) => {
+        if (sizeIndex === sizes.length) return out.push(groups);
+        for (const group of subsets(remaining, sizes[sizeIndex])) {
+          rec(remaining.filter((a) => !group.includes(a)), sizeIndex + 1, [...groups, group]);
+        }
+      };
+      rec(areas, 0, []);
+      return out;
+    }
+
+    function buildWeekday(date, load, streak, stats) {
+      const av = available(date, load);
+      const used = new Set();
+      const assigned = {};
+      const issues = [];
+      for (const area of weekdayOrder) {
+        const picked = choose(av.filter((p) => p.areas.includes(area)), load, used, stats, "work");
+        if (!picked) {
+          assigned[area] = "要調整";
+          issues.push(`${area}区に入れる人がいません`);
+        } else {
+          assigned[area] = picked.name;
+          used.add(picked.name);
+          load[picked.name] = (load[picked.name] || 0) + 1;
+          addWeeklyWork(stats, date, picked.name);
+          stats.area[picked.name] = (stats.area[picked.name] || 0) + 1;
+        }
+      }
+      const findDualMiddle = () => av
+        .filter((p) => p.middle && Object.values(assigned).includes(p.name))
+        .sort((a, b) =>
+          (((streak[a.name] || 0) >= 5 ? 1 : 0) - ((streak[b.name] || 0) >= 5 ? 1 : 0)) ||
+          (stats.middle[a.name] || 0) - (stats.middle[b.name] || 0) ||
+          (load[a.name] || 0) - (load[b.name] || 0)
+        )[0];
+      const middleSolo = state.activePlan === "dualFirst" ? null : choose(av.filter((p) => p.middle), load, used, stats, "middle");
+      let middle = "";
+      let status = "OK";
+      if (middleSolo) {
+        middle = middleSolo.name;
+        used.add(middleSolo.name);
+        load[middleSolo.name] = (load[middleSolo.name] || 0) + 1;
+        addWeeklyWork(stats, date, middleSolo.name);
+        stats.middle[middleSolo.name] = (stats.middle[middleSolo.name] || 0) + 1;
+      } else {
+        const dual = findDualMiddle();
+        if (dual) {
+          middle = `兼務: ${dual.name}`;
+          stats.middle[dual.name] = (stats.middle[dual.name] || 0) + 1;
+          status = "中勤兼務";
+        } else {
+          const fallbackSolo = state.activePlan === "dualFirst" ? choose(av.filter((p) => p.middle), load, used, stats, "middle") : null;
+          if (fallbackSolo) {
+            middle = fallbackSolo.name;
+            used.add(fallbackSolo.name);
+            load[fallbackSolo.name] = (load[fallbackSolo.name] || 0) + 1;
+            addWeeklyWork(stats, date, fallbackSolo.name);
+            stats.middle[fallbackSolo.name] = (stats.middle[fallbackSolo.name] || 0) + 1;
+          } else {
+            middle = "要調整";
+            issues.push("中勤できる人がいません");
+          }
+        }
+      }
+      const workingNames = new Set([...Object.values(assigned).filter((x) => x !== "要調整"), middle.replace("兼務: ", "")].filter(Boolean));
+      updateStreaks(date, workingNames, streak, issues);
+      if (issues.length) status = "要調整";
+      return { assigned, middle, status, weekend: ["", "", ""], issues, workingNames };
+    }
+
+    function buildGrouped(date, load, streak, sizes, middleGroupSize, stats) {
+      const av = available(date, load);
+      const patterns = [];
+      for (const groups of partitions(sizes)) {
+        const candidatesByGroup = groups.map((group) => av.filter((p) => can(p, group)));
+        const rec = (i, used, slots) => {
+          if (i === groups.length) return patterns.push(slots);
+          for (const p of candidatesByGroup[i]) {
+            if (!used.has(p.name)) rec(i + 1, new Set([...used, p.name]), [...slots, { person: p, areas: groups[i] }]);
+          }
+        };
+        rec(0, new Set(), []);
+      }
+      const valid = patterns.filter((pattern) => pattern.some((slot) => slot.areas.length === middleGroupSize && slot.person.middle));
+      const picked = valid.sort((a, b) => {
+        const sa = a.filter((slot) => (streak[slot.person.name] || 0) >= 5).length;
+        const sb = b.filter((slot) => (streak[slot.person.name] || 0) >= 5).length;
+        const wa = a.filter((slot) => weeklyWorkCount(stats, slot.person.name) >= 5).length;
+        const wb = b.filter((slot) => weeklyWorkCount(stats, slot.person.name) >= 5).length;
+        const wla = a.reduce((s, x) => s + weeklyWorkCount(stats, x.person.name), 0);
+        const wlb = b.reduce((s, x) => s + weeklyWorkCount(stats, x.person.name), 0);
+        const la = a.reduce((s, x) => s + (load[x.person.name] || 0), 0);
+        const lb = b.reduce((s, x) => s + (load[x.person.name] || 0), 0);
+        const ma = stats.middle[a.find((slot) => slot.areas.length === middleGroupSize && slot.person.middle)?.person.name] || 0;
+        const mb = stats.middle[b.find((slot) => slot.areas.length === middleGroupSize && slot.person.middle)?.person.name] || 0;
+        return wa - wb || sa - sb || wla - wlb || ma - mb || la - lb;
+      })[0];
+      if (!picked) {
+        return { assigned: {}, middle: "要調整", status: "要調整", weekend: ["要調整"], issues: ["休日パターンが成立しません"], workingNames: new Set() };
+      }
+      const assigned = {};
+      const middleSlot = picked.find((slot) => slot.areas.length === middleGroupSize && slot.person.middle);
+      const workingNames = new Set();
+      for (const slot of picked) {
+        slot.areas.forEach((area) => assigned[area] = slot.person.name);
+        workingNames.add(slot.person.name);
+        load[slot.person.name] = (load[slot.person.name] || 0) + 1;
+        addWeeklyWork(stats, date, slot.person.name);
+        stats.area[slot.person.name] = (stats.area[slot.person.name] || 0) + slot.areas.length;
+      }
+      stats.middle[middleSlot.person.name] = (stats.middle[middleSlot.person.name] || 0) + 1;
+      const issues = [];
+      updateStreaks(date, workingNames, streak, issues);
+      return {
+        assigned,
+        middle: middleSlot.person.name,
+        status: issues.length ? "要調整" : "OK",
+        weekend: picked.map((x) => `${x.person.name}: ${x.areas.join("・")}`),
+        issues,
+        workingNames,
+      };
+    }
+
+    function updateStreaks(date, workingNames, streak, issues) {
+      for (const p of state.staff) {
+        if (workingNames.has(p.name)) {
+          streak[p.name] = (streak[p.name] || 0) + 1;
+          if (streak[p.name] >= 6) {
+            state.longStreaks[dutyKey(date, p.name)] = streak[p.name];
+          }
+        } else {
+          streak[p.name] = 0;
+        }
+      }
+      for (const p of state.staff) {
+        if (effectiveDutyOf(date, p.name) === "廃休") issues.push(`${p.name}さんが廃休です`);
+      }
+    }
+
+    function buildSchedule() {
+      const load = Object.fromEntries(people().map((p) => [p.name, 0]));
+      const streak = Object.fromEntries(state.staff.map((p) => [p.name, 0]));
+      const stats = { middle: {}, area: {}, weekWork: {} };
+      stats.streak = streak;
+      state.schedule = [];
+      state.issues = [];
+      state.recommendations = {};
+      state.longStreaks = {};
+      state.weekOverWork = {};
+      state.autoDuty = {};
+      state.autoDutyOrigin = {};
+      buildScheduleRows(load, streak, stats);
+      prioritizeSingleAreaWeekdays();
+      optimizeWeeklyRestSlots();
+      prioritizeSingleAreaWeekdays();
+      if (autoModeEl.value === "on") finalizeIdleAutoDuties();
+      addStreakWarnings();
+      addWeeklyOverWorkWarnings();
+      buildRecommendations();
+      addWeeklyWarnings();
+      renderSchedule();
+    }
+
+    function buildScheduleRows(load, streak, stats) {
+      for (const date of dateRange()) {
+        const mode = modeOf(date);
+        const dt = parseISO(date);
+        let result;
+        stats.currentDate = date;
+        if (mode === "平日") result = buildWeekday(date, load, streak, stats);
+        if (mode === "土曜" || mode === "祝3") result = buildGrouped(date, load, streak, [2, 2, 1], 1, stats);
+        if (mode === "日曜" || mode === "祝2") result = buildGrouped(date, load, streak, [3, 2], 2, stats);
+        state.schedule.push({ date, dow: dt.getDay(), mode, ...result });
+      }
+    }
+
+    function finalizeIdleAutoDuties() {
+      let changed = false;
+      const weeks = {};
+      for (const date of dateRange()) {
+        const wk = weekStart(date);
+        if (!weeks[wk]) weeks[wk] = [];
+        weeks[wk].push(date);
+      }
+      const workingByDate = {};
+      for (const row of state.schedule) {
+        const names = new Set(Object.values(row.assigned).filter((x) => x && x !== "要調整"));
+        if (row.middle && row.middle !== "要調整") names.add(row.middle.replace("兼務: ", ""));
+        workingByDate[row.date] = names;
+      }
+      for (const [wk, dates] of Object.entries(weeks)) {
+        for (const p of state.staff) {
+          const manualWeekly = dates.filter((date) => dutyOf(date, p.name) === "週休").length;
+          const manualRelief = dates.filter((date) => dutyOf(date, p.name) === "非番").length;
+          const idleDates = dates.filter((date) => {
+            const key = dutyKey(date, p.name);
+            return !state.duty[key] && !state.autoDuty[key] && !workingByDate[date]?.has(p.name);
+          });
+          const needed = [];
+          if (manualWeekly === 0) needed.push("週休");
+          if (manualRelief === 0) needed.push("非番");
+          for (const kind of needed) {
+            if (!idleDates.length) break;
+            const date = chooseAutoRestDate(p, idleDates, kind, dates.indexOf(idleDates[0]));
+            const key = dutyKey(date, p.name);
+            state.autoDuty[key] = kind;
+            state.autoDutyOrigin[key] = `後補完:${wk}`;
+            idleDates.splice(idleDates.indexOf(date), 1);
+            changed = true;
+          }
+        }
+      }
+      return changed;
+    }
+
+    function softenExtraAutoDuties() {
+      const weeks = {};
+      for (const date of dateRange()) {
+        const wk = weekStart(date);
+        if (!weeks[wk]) weeks[wk] = [];
+        weeks[wk].push(date);
+      }
+      for (const dates of Object.values(weeks)) {
+        for (const p of state.staff) {
+          for (const kind of ["週休", "非番"]) {
+            const keys = dates.map((date) => dutyKey(date, p.name)).filter((key) => state.autoDuty[key] === kind);
+            if (keys.length <= 1) continue;
+            const hardKey = keys.find((key) => state.autoDutyOrigin[key] === "週内補完") || keys[0];
+            for (const key of keys) {
+              if (key !== hardKey) state.autoDutyOrigin[key] = "余力休み";
+            }
+          }
+        }
+      }
+    }
+
+    function isWorkingInRow(row, name) {
+      if (Object.values(row.assigned).includes(name)) return true;
+      return row.middle === name || row.middle === `兼務: ${name}`;
+    }
+
+    function rowSlotFor(row, name) {
+      const slotAreas = areas.filter((area) => row.assigned[area] === name);
+      const middle = row.middle === name || row.middle === `兼務: ${name}`;
+      return { areas: slotAreas, middle };
+    }
+
+    function canTakeSlot(person, slot) {
+      if (slot.middle && !person.middle) return false;
+      return slot.areas.every((area) => person.areas.includes(area));
+    }
+
+    function replaceWorker(row, fromName, toName) {
+      for (const area of areas) {
+        if (row.assigned[area] === fromName) row.assigned[area] = toName;
+      }
+      if (row.middle === fromName) row.middle = toName;
+      if (row.middle === `兼務: ${fromName}`) row.middle = `兼務: ${toName}`;
+      row.workingNames = new Set([...Object.values(row.assigned).filter((x) => x && x !== "要調整")]);
+      if (row.middle && row.middle !== "要調整") row.workingNames.add(row.middle.replace("兼務: ", ""));
+    }
+
+    function weeklyWorkFromSchedule(dates) {
+      const counts = Object.fromEntries(state.staff.map((p) => [p.name, 0]));
+      for (const row of state.schedule.filter((r) => dates.includes(r.date))) {
+        for (const p of state.staff) {
+          if (isWorkingInRow(row, p.name)) counts[p.name]++;
+        }
+      }
+      return counts;
+    }
+
+    function optimizeWeeklyRestSlots() {
+      const weeks = {};
+      for (const date of dateRange()) {
+        const wk = weekStart(date);
+        if (!weeks[wk]) weeks[wk] = [];
+        weeks[wk].push(date);
+      }
+      for (const dates of Object.values(weeks).filter((x) => x.length === 7)) {
+        let changed = true;
+        let guard = 0;
+        while (changed && guard++ < 30) {
+          changed = false;
+          const counts = weeklyWorkFromSchedule(dates);
+          const over = state.staff
+            .filter((p) => counts[p.name] > 5)
+            .sort((a, b) => counts[b.name] - counts[a.name] || a.areas.length - b.areas.length)[0];
+          if (!over) break;
+          const rows = state.schedule
+            .filter((row) => dates.includes(row.date) && isWorkingInRow(row, over.name) && !["計年", "週休", "非番"].includes(dutyOf(row.date, over.name)))
+            .filter((row) => !(prefersWeekendRest(over) && modeOf(row.date) === "平日"))
+            .sort((a, b) => (modeOf(a.date) === "平日" ? 0 : 1) - (modeOf(b.date) === "平日" ? 0 : 1));
+          for (const row of rows) {
+            const slot = rowSlotFor(row, over.name);
+            const replacement = state.staff
+              .filter((p) => p.name !== over.name && counts[p.name] < 5 && !isWorkingInRow(row, p.name) && !["計年", "週休", "非番"].includes(dutyOf(row.date, p.name)) && canTakeSlot(p, slot))
+              .sort((a, b) => counts[a.name] - counts[b.name] || a.areas.length - b.areas.length || a.name.localeCompare(b.name, "ja"))[0];
+            if (!replacement) continue;
+            replaceWorker(row, over.name, replacement.name);
+            changed = true;
+            break;
+          }
+        }
+      }
+    }
+
+    function prioritizeSingleAreaWeekdays() {
+      for (const row of state.schedule) {
+        if (modeOf(row.date) !== "平日") continue;
+        for (const p of state.staff.filter((person) => prefersWeekendRest(person))) {
+          if (["計年", "週休", "非番"].includes(dutyOf(row.date, p.name))) continue;
+          if (isWorkingInRow(row, p.name)) continue;
+          const area = p.areas[0];
+          const current = row.assigned[area];
+          if (!current || current === "要調整" || current === p.name) continue;
+          if (row.middle === `兼務: ${current}`) continue;
+          row.assigned[area] = p.name;
+          row.workingNames = new Set([...Object.values(row.assigned).filter((x) => x && x !== "要調整")]);
+          if (row.middle && row.middle !== "要調整") row.workingNames.add(row.middle.replace("兼務: ", ""));
+        }
+      }
+    }
+
+    function addStreakWarnings() {
+      state.longStreaks = {};
+      const streak = Object.fromEntries(state.staff.map((p) => [p.name, 0]));
+      for (const row of state.schedule) {
+        for (const p of state.staff) {
+          if (isWorkingInRow(row, p.name)) {
+            streak[p.name] = (streak[p.name] || 0) + 1;
+            if (streak[p.name] >= 6) {
+              state.longStreaks[dutyKey(row.date, p.name)] = streak[p.name];
+              state.issues.push({ date: row.date, type: "連勤警告", status: "警告", reason: `${p.name}さんが${streak[p.name]}連勤です。回避できない場合のみ許容してください` });
+            }
+          } else {
+            streak[p.name] = 0;
+          }
+        }
+      }
+    }
+
+    function addWeeklyOverWorkWarnings() {
+      state.weekOverWork = {};
+      const weeks = {};
+      for (const date of dateRange()) {
+        const wk = weekStart(date);
+        if (!weeks[wk]) weeks[wk] = [];
+        weeks[wk].push(date);
+      }
+      for (const [wk, dates] of Object.entries(weeks)) {
+        if (dates.length !== 7) continue;
+        for (const p of state.staff) {
+          let count = 0;
+          for (const row of state.schedule.filter((r) => dates.includes(r.date))) {
+            if (!isWorkingInRow(row, p.name)) continue;
+            count++;
+            if (count >= 6) state.weekOverWork[dutyKey(row.date, p.name)] = count;
+          }
+          if (count > 5) {
+            state.issues.push({ date: wk, type: "週内警告", status: "警告", reason: `${p.name}さんが週内${count}日勤務です。週休・非番の片方が置けない可能性があります` });
+          }
+        }
+      }
+    }
+
+    function buildRecommendations() {
+      state.recommendations = {};
+      for (const row of state.schedule) {
+        const missingAreas = areas.filter((area) => row.assigned[area] === "要調整");
+        for (const area of missingAreas) {
+          const candidate = state.staff.find((p) => p.areas.includes(area) && ["週休", "非番"].includes(effectiveDutyOf(row.date, p.name)));
+          if (candidate) {
+            const key = dutyKey(row.date, candidate.name);
+            const label = state.duty[key] ? "廃休候補" : "出勤候補";
+            state.recommendations[key] = `${label}:${area}`;
+          }
+        }
+        if (row.middle === "要調整") {
+          const candidate = state.staff.find((p) => p.middle && ["週休", "非番"].includes(effectiveDutyOf(row.date, p.name)));
+          if (candidate) {
+            const key = dutyKey(row.date, candidate.name);
+            const label = state.duty[key] ? "廃休候補" : "出勤候補";
+            state.recommendations[key] = `${label}:中勤`;
+          }
+        }
+      }
+    }
+
+    function weekStart(date) {
+      const d = parseISO(date);
+      const diff = (d.getDay() + 6) % 7;
+      d.setDate(d.getDate() - diff);
+      return toISO(d);
+    }
+
+    function addWeeklyWarnings() {
+      const weeks = {};
+      for (const date of dateRange()) {
+        const wk = weekStart(date);
+        if (!weeks[wk]) weeks[wk] = [];
+        weeks[wk].push(date);
+      }
+      for (const [wk, dates] of Object.entries(weeks)) {
+        for (const p of state.staff) {
+          const duties = dates.map((date) => effectiveDutyOf(date, p.name));
+          const weeklyOffCount = duties.filter((x) => x === "週休").length;
+          const reliefCount = duties.filter((x) => x === "非番").length;
+          const abolish = duties.filter((x) => x === "廃休").length;
+          const isFullWeek = dates.length === 7;
+          if (isFullWeek && weeklyOffCount === 0) state.issues.push({ date: wk, type: "週内警告", status: "警告", reason: `${p.name}さんの週休がありません` });
+          if (weeklyOffCount > 1) state.issues.push({ date: wk, type: "週内警告", status: "警告", reason: `${p.name}さんの週休が週内に${weeklyOffCount}回あります` });
+          if (isFullWeek && reliefCount === 0) state.issues.push({ date: wk, type: "週内警告", status: "警告", reason: `${p.name}さんの非番がありません` });
+          if (reliefCount > 1) state.issues.push({ date: wk, type: "週内警告", status: "警告", reason: `${p.name}さんの非番が週内に${reliefCount}回あります` });
+          if (abolish) state.issues.push({ date: wk, type: "週内警告", status: "警告", reason: `${p.name}さんに廃休が${abolish}日あります` });
+        }
+      }
+      for (const row of state.schedule) {
+        if (row.status !== "OK") {
+          state.issues.push({ date: row.date, type: row.mode, status: row.status, reason: row.issues.join("、") || row.status });
+        }
+      }
+    }
+
+    function renderDayTable() {
+      const days = dateRange();
+      dayTable.innerHTML = "<thead><tr><th>日付</th>" + days.map((date) => {
+        const dow = parseISO(date).getDay();
+        return `<th class="${dow === 0 ? "holiday" : dow === 6 ? "weekend" : ""}">${date.slice(5)}<br><span class="small">${dayNames[dow]}</span></th>`;
+      }).join("") + "</tr></thead><tbody><tr><td class='name-cell'>区分</td>" + days.map((date) => {
+        const value = modeOf(date);
+        return `<td class="day-mode"><select data-date="${date}">
+          ${["平日", "土曜", "日曜", "祝2", "祝3"].map((x) => `<option value="${x}" ${x === value ? "selected" : ""}>${x}</option>`).join("")}
+        </select></td>`;
+      }).join("") + "</tr></tbody>";
+      dayTable.querySelectorAll("select").forEach((select) => {
+        select.addEventListener("change", () => {
+          state.dayMode[select.dataset.date] = select.value;
+          buildSchedule();
+          renderDutyTable();
+          saveLocal();
+        });
+      });
+    }
+
+    function renderStaffTable() {
+      staffTable.innerHTML = "<thead><tr><th>順番</th><th>名前</th><th>通区</th><th>中勤</th><th>操作</th></tr></thead><tbody>" +
+        state.staff.map((p, index) => `<tr>
+          <td><button class="secondary move-staff" data-index="${index}" data-dir="-1" ${index === 0 ? "disabled" : ""} title="上へ">↑</button><button class="secondary move-staff" data-index="${index}" data-dir="1" ${index === state.staff.length - 1 ? "disabled" : ""} title="下へ">↓</button></td>
+          <td><input type="text" class="staff-name" data-index="${index}" value="${p.name}"></td>
+          <td><div class="area-checks">${areas.map((area) => `<label><input type="checkbox" class="staff-area" data-index="${index}" value="${area}" ${p.areas.includes(area) ? "checked" : ""}>${area}</label>`).join("")}</div></td>
+          <td><select class="staff-middle" data-index="${index}"><option value="no" ${p.middle ? "" : "selected"}>不可</option><option value="yes" ${p.middle ? "selected" : ""}>可</option></select></td>
+          <td><button class="secondary delete-staff" data-index="${index}">削除</button></td>
+        </tr>`).join("") + "</tbody>";
+      staffTable.querySelectorAll(".staff-name").forEach((input) => {
+        const saveName = (shouldRender) => {
+          const person = state.staff[Number(input.dataset.index)];
+          const oldName = person.name;
+          const newName = input.value.trim() || oldName;
+          person.name = newName;
+          if (newName !== oldName) renameDutyKeys(oldName, newName);
+          if (shouldRender) rerenderAll();
+        };
+        input.addEventListener("input", () => saveName(false));
+        input.addEventListener("change", () => saveName(true));
+      });
+      staffTable.querySelectorAll(".staff-area").forEach((box) => {
+        box.addEventListener("change", () => {
+          const person = state.staff[Number(box.dataset.index)];
+          person.areas = areas.filter((area) => staffTable.querySelector(`.staff-area[data-index="${box.dataset.index}"][value="${area}"]`).checked);
+          rerenderAll();
+        });
+      });
+      staffTable.querySelectorAll(".staff-middle").forEach((select) => {
+        select.addEventListener("change", () => {
+          state.staff[Number(select.dataset.index)].middle = select.value === "yes";
+          rerenderAll();
+        });
+      });
+      staffTable.querySelectorAll(".delete-staff").forEach((button) => {
+        button.addEventListener("click", () => {
+          const index = Number(button.dataset.index);
+          const person = state.staff[index];
+          state.staff.splice(index, 1);
+          removeDutyKeys(person.name);
+          rerenderAll();
+        });
+      });
+      staffTable.querySelectorAll(".move-staff").forEach((button) => {
+        button.addEventListener("click", () => {
+          const index = Number(button.dataset.index);
+          const next = index + Number(button.dataset.dir);
+          if (next < 0 || next >= state.staff.length) return;
+          [state.staff[index], state.staff[next]] = [state.staff[next], state.staff[index]];
+          rerenderAll();
+        });
+      });
+    }
+
+    function renameDutyKeys(oldName, newName) {
+      for (const bucket of [state.duty, state.autoDuty, state.autoDutyOrigin]) {
+        for (const key of Object.keys(bucket)) {
+          const [date, name] = key.split("|");
+          if (name === oldName) {
+            bucket[dutyKey(date, newName)] = bucket[key];
+            delete bucket[key];
+          }
+        }
+      }
+    }
+
+    function removeDutyKeys(name) {
+      for (const bucket of [state.duty, state.autoDuty, state.autoDutyOrigin]) {
+        for (const key of Object.keys(bucket)) {
+          if (key.endsWith(`|${name}`)) delete bucket[key];
+        }
+      }
+    }
+
+    function renderDutyTable() {
+      const days = dateRange();
+      const roster = people();
+      dutyTable.innerHTML = "<thead><tr><th>名前</th>" + days.map((date) => {
+        const dow = parseISO(date).getDay();
+        return `<th class="${dow === 0 ? "holiday" : dow === 6 ? "weekend" : ""}">${date.slice(5)}<br><span class="small">${dayNames[dow]}</span></th>`;
+      }).join("") + "</tr></thead><tbody>" + roster.map((p) => {
+        return `<tr><td class="name-cell"><span class="person">${p.name}</span><br><span class="small">${p.base ? p.areas.join(" ") : `応援 ${p.areas.join(" ")} 上限${p.limit}`}</span></td>` +
+          days.map((date) => {
+            const value = dutyOf(date, p.name);
+            const autoValue = state.autoDuty[dutyKey(date, p.name)] || "";
+            const effective = value || autoValue;
+            const cls = ["計年", "週休", "非番"].includes(effective) ? "off" : effective === "廃休" ? "abolish" : effective === "応援可" ? "support" : "";
+            return `<td class="input-cell ${cls}"><select data-date="${date}" data-name="${p.name}">
+              ${dutyOptions.map(([v, label]) => `<option value="${v}" ${v === value ? "selected" : ""}>${label}</option>`).join("")}
+            </select>${!value && autoValue ? `<span class="auto-mark">自動:${autoValue}</span>` : ""}</td>`;
+          }).join("") + "</tr>";
+      }).join("") + "</tbody>";
+      dutyTable.querySelectorAll("select").forEach((select) => {
+        select.addEventListener("change", () => {
+          state.duty[dutyKey(select.dataset.date, select.dataset.name)] = select.value;
+          buildSchedule();
+          renderDutyTable();
+          saveLocal();
+        });
+      });
+    }
+
+    function renderSchedule() {
+      const roster = people();
+      renderPlanTabs();
+      scheduleTable.innerHTML = "<thead><tr><th class='schedule-person'>配達員</th>" +
+        state.schedule.map((row) => {
+          const cls = row.mode.includes("祝") || row.mode === "日曜" ? "holiday" : row.mode === "土曜" ? "weekend" : "";
+          return `<th class="${cls}">${row.date.slice(5)}<br><span class="small">${dayNames[row.dow]} ${row.mode}</span></th>`;
+        }).join("") + "<th>出勤</th><th>休み</th><th>廃休</th></tr></thead><tbody>" +
+        roster.map((person) => {
+          let workCount = 0;
+          let restCount = 0;
+          let abolishCount = 0;
+          const cells = state.schedule.map((row) => {
+          const cell = scheduleCellFor(person, row);
+          if (cell.kind === "work") workCount++;
+          if (cell.kind === "rest") restCount++;
+          if (cell.kind === "abolish") abolishCount++;
+          if (cell.kind === "abolishWork") {
+            workCount++;
+            abolishCount++;
+          }
+          return `<td class="${cell.className}" title="${cell.title}">${cell.text}</td>`;
+          }).join("");
+          return `<tr><td class="schedule-person"><span class="person">${person.name}</span><br><span class="small">${person.base ? person.areas.join(" ") : `応援 ${person.areas.join(" ")} 上限${person.limit}`}</span></td>${cells}<td>${workCount}</td><td>${restCount}</td><td>${abolishCount}</td></tr>`;
+        }).join("") + "</tbody>";
+
+      issueTable.innerHTML = "<thead><tr><th>日付/週</th><th>区分</th><th>状態</th><th>内容</th></tr></thead><tbody>" +
+        (state.issues.length ? state.issues.map((r) => `<tr><td>${r.date}</td><td>${r.type}</td><td class="${r.status === "警告" ? "warn" : "issue"}">${r.status}</td><td>${r.reason}</td></tr>`).join("") : `<tr><td colspan="4">要調整・警告はありません</td></tr>`) +
+        "</tbody>";
+
+      const ok = state.schedule.filter((r) => r.status === "OK").length;
+      const dual = state.schedule.filter((r) => r.status === "中勤兼務").length;
+      const need = state.schedule.filter((r) => r.status === "要調整").length;
+      const warn = state.issues.filter((r) => r.status === "警告").length;
+      summary.innerHTML = [
+        ["案", planModes.find((p) => p.id === state.activePlan)?.label || "案1"],
+        ["日数", state.schedule.length],
+        ["OK", ok],
+        ["中勤兼務", dual],
+        ["要調整", need],
+        ["警告", warn],
+      ].map(([label, value]) => `<div class="metric"><span class="small">${label}</span><b>${value}</b></div>`).join("");
+    }
+
+    function renderPlanTabs() {
+      planTabs.innerHTML = planModes.map((plan) => `<button class="plan-tab ${plan.id === state.activePlan ? "active" : ""}" data-plan="${plan.id}">${plan.label}</button>`).join("");
+      planTabs.querySelectorAll(".plan-tab").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.activePlan = button.dataset.plan;
+          buildSchedule();
+          renderDutyTable();
+          saveLocal();
+        });
+      });
+    }
+
+    function scheduleCellFor(person, row) {
+      const duty = effectiveDutyOf(row.date, person.name);
+      const recommendation = state.recommendations[dutyKey(row.date, person.name)];
+      if (recommendation) {
+        const isAbolish = recommendation.startsWith("廃休候補");
+        return { text: recommendation, kind: isAbolish ? "abolish" : "candidate", className: "candidate-cell", title: `${person.name} ${row.date} ${recommendation}` };
+      }
+      if (["計年", "週休", "非番"].includes(duty)) {
+        return { text: duty, kind: "rest", className: "rest-cell", title: `${person.name} ${row.date} ${duty}` };
+      }
+      if (isHelper(person) && duty !== "応援可") {
+        return { text: "", kind: "empty", className: "empty-cell", title: `${person.name} ${row.date}` };
+      }
+      const assignedAreas = areas.filter((area) => row.assigned[area] === person.name);
+      const isMiddle = row.middle === person.name || row.middle === `兼務: ${person.name}`;
+      if (assignedAreas.length || isMiddle) {
+        const parts = [...assignedAreas];
+        if (isMiddle) parts.push("中勤");
+        const streak = state.longStreaks[dutyKey(row.date, person.name)];
+        const weekOver = state.weekOverWork[dutyKey(row.date, person.name)];
+        const isAbolish = duty === "廃休";
+        const className = isAbolish ? "abolish-cell" : streak || weekOver ? "work-cell long-streak-cell" : "work-cell";
+        const text = `${parts.join("・")}${isAbolish ? "・廃休" : ""}`;
+        const title = `${person.name} ${row.date} ${text}${streak ? ` ${streak}連勤` : ""}${weekOver ? ` 週内${weekOver}日目` : ""}`;
+        return { text, kind: isAbolish ? "abolishWork" : "work", className, title };
+      }
+      if (duty === "廃休") {
+        return { text: "廃休候補", kind: "abolish", className: "abolish-cell", title: `${person.name} ${row.date} 廃休候補` };
+      }
+      if (prefersWeekendRest(person) && modeOf(row.date) === "平日") {
+        return { text: "出勤候補", kind: "candidate", className: "candidate-cell", title: `${person.name} ${row.date} 出勤候補` };
+      }
+      return { text: "休み候補", kind: "idle", className: "suggest-cell", title: `${person.name} ${row.date} 休み候補` };
+    }
+
+    function autoFillOffDays() {
+      state.autoDuty = {};
+      state.autoDutyOrigin = {};
+    }
+
+    function chooseAutoRestDate(person, candidateDates, kind, offset) {
+      const scored = candidateDates.map((date) => {
+        const mode = modeOf(date);
+        const isWeekendLike = mode !== "平日";
+        const sameDayAutoRest = state.staff.filter((p) => ["週休", "非番"].includes(state.autoDuty[dutyKey(date, p.name)])).length;
+        const backup = person.areas.reduce((sum, area) => {
+          return sum + state.staff.filter((p) => p.name !== person.name && p.areas.includes(area) && !["計年", "週休", "非番"].includes(dutyOf(date, p.name)) && !["週休", "非番"].includes(state.autoDuty[dutyKey(date, p.name)])).length;
+        }, 0);
+        const weekendBias = prefersWeekendRest(person) ? (isWeekendLike ? 8 : -4) : (isWeekendLike ? -2 : 0);
+        const kindBias = prefersWeekendRest(person) && kind === "週休" && mode === "日曜" ? 1 : 0;
+        return { date, score: backup * 3 - sameDayAutoRest * 2 + weekendBias + kindBias + ((offset + candidateDates.indexOf(date)) % 3) * 0.01 };
+      });
+      return scored.sort((a, b) => b.score - a.score)[0].date;
+    }
+
+    function autoPlaceOff() {
+      autoModeEl.value = "on";
+      buildSchedule();
+      renderDutyTable();
+      saveLocal();
+    }
+
+    function exportCsv() {
+      const rows = [["配達員", ...state.schedule.map((r) => `${r.date}(${dayNames[r.dow]} ${r.mode})`), "出勤", "休み", "廃休"]];
+      for (const person of people()) {
+        let workCount = 0;
+        let restCount = 0;
+        let abolishCount = 0;
+        const cells = state.schedule.map((row) => {
+          const cell = scheduleCellFor(person, row);
+          if (cell.kind === "work") workCount++;
+          if (cell.kind === "rest") restCount++;
+          if (cell.kind === "abolish") abolishCount++;
+          if (cell.kind === "abolishWork") {
+            workCount++;
+            abolishCount++;
+          }
+          return cell.text;
+        });
+        rows.push([person.name, ...cells, workCount, restCount, abolishCount]);
+      }
+      const csv = rows.map((row) => row.map((v) => `"${String(v ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
+      const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `配達指定表_${startDateEl.value}_${endDateEl.value}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function rerenderAll() {
+      renderStaffTable();
+      renderDayTable();
+      buildSchedule();
+      renderDutyTable();
+      saveLocal();
+    }
+
+    document.getElementById("build").addEventListener("click", rerenderAll);
+    document.getElementById("autoOff").addEventListener("click", autoPlaceOff);
+    document.getElementById("clearAuto").addEventListener("click", () => {
+      autoModeEl.value = "off";
+      state.autoDuty = {};
+      state.autoDutyOrigin = {};
+      buildSchedule();
+      renderDutyTable();
+      saveLocal();
+    });
+    document.getElementById("addStaff").addEventListener("click", () => {
+      const n = state.staff.length + 1;
+      state.staff.push({ name: `新規${n}`, areas: ["50"], middle: false, base: true });
+      rerenderAll();
+    });
+    document.getElementById("clear").addEventListener("click", () => {
+      state.duty = {};
+      state.autoDuty = {};
+      state.autoDutyOrigin = {};
+      state.dayMode = {};
+      rerenderAll();
+    });
+    document.getElementById("csv").addEventListener("click", exportCsv);
+    document.getElementById("backup").addEventListener("click", exportBackup);
+    document.getElementById("restore").addEventListener("click", () => restoreFileEl.click());
+    restoreFileEl.addEventListener("change", () => {
+      importBackup(restoreFileEl.files?.[0]);
+      restoreFileEl.value = "";
+    });
+    startDateEl.addEventListener("change", rerenderAll);
+    endDateEl.addEventListener("change", rerenderAll);
+    autoModeEl.addEventListener("change", rerenderAll);
+    document.querySelectorAll(".helper-name,.helper-area,.helper-limit,.helper-middle").forEach((input) => input.addEventListener("change", rerenderAll));
+
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+    }
+
+    loadLocal();
+    rerenderAll();
+  </script>
+</body>
+</html>
